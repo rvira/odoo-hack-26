@@ -1,6 +1,7 @@
 """EcoSphere API — FastAPI app assembly: security headers, locked-down CORS,
 generic error responses, and startup create-tables + seed."""
 import logging
+import os
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,9 +19,20 @@ logging.basicConfig(level=logging.INFO)
 
 app = FastAPI(title="EcoSphere API", docs_url=None, redoc_url=None, openapi_url=None)
 
+_extra_origins = [
+    o.strip()
+    for o in os.environ.get("ECOSPHERE_ALLOWED_ORIGINS", "").split(",")
+    if o.strip()
+]
+_allowed_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    *_extra_origins,
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=_allowed_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],

@@ -1,5 +1,8 @@
-// API client — calls relative /api paths (vite proxies to the backend).
+// API client — calls relative /api paths (vite proxies locally, vercel.json rewrites in prod),
+// or an explicit VITE_API_URL origin when frontend and backend are hosted separately.
 // Token lives in module memory only; never persisted to storage.
+
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 let _token = null;
 let _onUnauthorized = null;
@@ -33,7 +36,7 @@ export async function api(path, { method = 'GET', body, form } = {}) {
     headers['Content-Type'] = 'application/json';
     payload = JSON.stringify(body);
   }
-  const res = await fetch(`/api${path}`, { method, headers, body: payload });
+  const res = await fetch(`${API_BASE}/api${path}`, { method, headers, body: payload });
   // 401 means "session expired" only on authenticated calls — an unauthenticated
   // 401 (e.g. wrong password on login) must surface the server's own message
   if (res.status === 401 && _token) {
@@ -54,7 +57,7 @@ export async function api(path, { method = 'GET', body, form } = {}) {
 export async function apiBlob(path) {
   const headers = {};
   if (_token) headers.Authorization = `Bearer ${_token}`;
-  const res = await fetch(`/api${path}`, { headers });
+  const res = await fetch(`${API_BASE}/api${path}`, { headers });
   if (res.status === 401 && _token) {
     if (_onUnauthorized) _onUnauthorized();
     throw new Error('Session expired — please sign in again');

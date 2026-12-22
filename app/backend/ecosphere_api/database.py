@@ -16,10 +16,15 @@ from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-DATA_DIR.mkdir(exist_ok=True)
+_default_data_dir = (
+    Path("/tmp/ecosphere_data")
+    if os.environ.get("VERCEL")
+    else Path(__file__).resolve().parent.parent / "data"
+)
+DATA_DIR = Path(os.environ.get("ECOSPHERE_DATA_DIR", str(_default_data_dir)))
+DATA_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_DIR = DATA_DIR / "uploads"
-UPLOAD_DIR.mkdir(exist_ok=True)
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 DB_PATH = DATA_DIR / "ecosphere.db"
 
