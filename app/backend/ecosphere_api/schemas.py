@@ -14,6 +14,10 @@ class LoginIn(Strict):
     password: str = Field(min_length=1, max_length=200)
 
 
+class DemoLoginIn(Strict):
+    role: str = Field(pattern=r"^(super|admin|employee)$")
+
+
 class CarbonTxnIn(Strict):
     source_type: str = Field(pattern=r"^(purchase|manufacturing|expense|fleet)$")
     source_desc: str = Field(min_length=1, max_length=200)

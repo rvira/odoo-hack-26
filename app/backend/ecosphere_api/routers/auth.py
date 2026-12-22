@@ -28,6 +28,28 @@ def _user_payload(db: Session, user: models.User) -> dict:
     }
 
 
+DEMO_ROLE_EMAILS = {
+    "super": "fabien.pinckaers@odoo.com",
+    "admin": "admin@acme.com",
+    "employee": "aditi@acme.com",
+}
+
+
+@router.post("/demo-login")
+def demo_login(body: schemas.DemoLoginIn, request: Request, db: Session = Depends(get_db)):
+    security.login_limiter.check(security.client_ip(request))
+    email = DEMO_ROLE_EMAILS[body.role]
+    user = (
+        db.query(models.User)
+        .filter(models.User.email == email, models.User.can_login.is_(True))
+        .first()
+    )
+    if user is None:
+        raise HTTPException(404, "Demo account not available")
+    token = security.create_session(db, user.id)
+    return {"token": token, "user": _user_payload(db, user)}
+
+
 @router.post("/login")
 def login(body: schemas.LoginIn, request: Request, db: Session = Depends(get_db)):
     security.login_limiter.check(security.client_ip(request))

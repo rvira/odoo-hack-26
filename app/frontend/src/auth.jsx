@@ -24,6 +24,13 @@ export function AuthProvider({ children }) {
     return data.user;
   }, []);
 
+  const demoLogin = useCallback(async (role) => {
+    const data = await api('/auth/demo-login', { method: 'POST', body: { role } });
+    setToken(data.token);
+    setSession({ token: data.token, user: data.user });
+    return data.user;
+  }, []);
+
   const logout = useCallback(async () => {
     try { await api('/auth/logout', { method: 'POST' }); } catch { /* clear locally regardless */ }
     setToken(null);
@@ -40,9 +47,10 @@ export function AuthProvider({ children }) {
     user: session ? session.user : null,
     isAuthed: !!session,
     login,
+    demoLogin,
     logout,
     refreshMe,
-  }), [session, login, logout, refreshMe]);
+  }), [session, login, demoLogin, logout, refreshMe]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
