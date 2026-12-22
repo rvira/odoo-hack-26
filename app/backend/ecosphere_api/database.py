@@ -30,31 +30,38 @@ DB_PATH = DATA_DIR / "ecosphere.db"
 
 
 def _remote_url(raw: str) -> str:
-    """Normalize a CockroachDB Cloud URL: force the cockroachdb dialect and
-    fail closed on TLS (verify-full unless the URL says otherwise)."""
+    """Normalize a remote Postgres or CockroachDB URL and enforce TLS."""
     parts = urlparse(raw)
     scheme = parts.scheme
-    if scheme in ("postgresql", "postgres"):
-        scheme = "cockroachdb"
-    if scheme != "cockroachdb":
+    if scheme == "postgres":
+        scheme = "postgresql"
+    if scheme not in ("cockroachdb", "postgresql"):
         raise ValueError(
-            "ECOSPHERE_DATABASE_URL must be a cockroachdb:// or postgresql:// URL"
+            "Database URL must be a cockroachdb://, postgresql://, or postgres:// URL"
         )
     query = parse_qs(parts.query)
-    query.setdefault("sslmode", ["verify-full"])
+    if scheme == "cockroachdb":
+        query.setdefault("sslmode", ["verify-full"])
+    else:
+        query.setdefault("sslmode", ["require"])
+        # Strip Neon's channel_binding parameter only if psycopg2 rejects it; leave standard params intact
     return urlunparse(parts._replace(scheme=scheme, query=urlencode(query, doseq=True)))
 
 
-_DATABASE_URL = os.environ.get("ECOSPHERE_DATABASE_URL", "").strip()
+_DATABASE_URL = (
+    os.environ.get("ECOSPHERE_DATABASE_URL", "").strip()
+    or os.environ.get("DATABASE_URL", "").strip()
+    or os.environ.get("POSTGRES_URL", "").strip()
+)
 
 if _DATABASE_URL:
     IS_SQLITE = False
     engine = create_engine(
         _remote_url(_DATABASE_URL),
         pool_pre_ping=True,
-        pool_size=10,
-        max_overflow=20,
-        pool_recycle=1800,
+        pool_size=5,
+        max_overflow=10,
+        pool_recycle=300,
     )
 else:
     IS_SQLITE = True
