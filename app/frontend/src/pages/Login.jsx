@@ -4,14 +4,14 @@ import { useAuth } from '../auth.jsx';
 
 const ROLES = [
   {
-    id: 'super',
-    label: 'Super Admin',
-    detail: 'Odoo platform view across all 4 organizations',
-  },
-  {
     id: 'admin',
     label: 'Org Admin',
     detail: 'Acme Corp ESG workspace, goals, approvals, and reports',
+  },
+  {
+    id: 'super',
+    label: 'Super Admin',
+    detail: 'Odoo platform view across all 4 organizations',
   },
   {
     id: 'employee',
@@ -23,7 +23,7 @@ const ROLES = [
 export default function Login() {
   const { demoLogin } = useAuth();
   const navigate = useNavigate();
-  const [role, setRole] = useState('super');
+  const [role, setRole] = useState('admin');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
