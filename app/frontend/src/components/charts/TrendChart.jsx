@@ -14,24 +14,23 @@ export function smoothD(vals, X, Y) {
 }
 
 /**
- * Multi-series smoothed line chart with toggleable legend chips, target line
- * and hover tooltips — ported from the wireframe's scoreTrendPanel().
- * series: [{ key, label, color, values, bold? }]
+ * Multi-series smoothed Bezier spline chart with optional area fill under the
+ * bold/primary series, toggleable legend chips, target line and hover tooltips.
  */
-export default function TrendChart({ months, series, target, height = 215 }) {
+export default function TrendChart({ months, series, target, height = 225 }) {
   const [hidden, setHidden] = useState({});
   const [showTarget, setShowTarget] = useState(target != null);
   const toggle = (key) => setHidden((h) => ({ ...h, [key]: !h[key] }));
 
   const vis = series.filter((s) => !hidden[s.key] && s.values && s.values.length);
   const n = months.length;
-  const X = (i) => i * (100 / (n - 1));
+  const X = (i) => (n > 1 ? i * (100 / (n - 1)) : 50);
 
   const legend = (
     <div className="lgd" style={{ marginTop: 12 }} role="group" aria-label="Toggle series">
       {series.map((s) => (
         <button key={s.key} type="button" className={hidden[s.key] ? 'off' : ''} onClick={() => toggle(s.key)}>
-          <i style={{ background: s.color }} /><span>{s.label}</span>
+          <i style={{ background: s.color, borderRadius: '50%' }} /><span>{s.label}</span>
         </button>
       ))}
       {target != null && (
@@ -54,14 +53,17 @@ export default function TrendChart({ months, series, target, height = 215 }) {
   }
 
   const flat = vis.flatMap((s) => s.values.map(Number));
-  let lo = Math.min(...flat) - 3, hi = Math.max(...flat) + 3;
-  if (showTarget && target != null) { lo = Math.min(lo, target - 3); hi = Math.max(hi, target + 3); }
-  const Y = (v) => 2 + (1 - (v - lo) / (hi - lo)) * 42;
+  let lo = Math.min(...flat) - 4;
+  let hi = Math.max(...flat) + 4;
+  if (showTarget && target != null) { lo = Math.min(lo, target - 4); hi = Math.max(hi, target + 4); }
+  const Y = (v) => 3 + (1 - (v - lo) / (hi - lo || 1)) * 40;
   const step = (hi - lo) > 26 ? 10 : 5;
   const ticks = [];
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v);
 
-  const hsW = 100 / (n - 1);
+  const hsW = n > 1 ? 100 / (n - 1) : 100;
+  const primary = vis.find((s) => s.bold) || vis[0];
+  const gradId = `eco-area-${primary.key}`;
 
   return (
     <div>
@@ -70,23 +72,36 @@ export default function TrendChart({ months, series, target, height = 215 }) {
           {ticks.map((v) => <span key={v} style={{ top: `${(Y(v) / 48 * 100).toFixed(1)}%` }}>{v}</span>)}
         </div>
         <svg className="chart" viewBox="0 0 100 48" preserveAspectRatio="none" role="img"
-          aria-label="12 month trend" style={{ height }}>
+          aria-label="ESG score trend" style={{ height }}>
+          <defs>
+            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={primary.color} stopOpacity="0.18" />
+              <stop offset="100%" stopColor={primary.color} stopOpacity="0.0" />
+            </linearGradient>
+          </defs>
           {ticks.map((v) => (
             <line key={v} x1="0" y1={Y(v).toFixed(1)} x2="100" y2={Y(v).toFixed(1)}
               stroke="var(--line2)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
           ))}
           {showTarget && target != null && (
             <line x1="0" y1={Y(target).toFixed(1)} x2="100" y2={Y(target).toFixed(1)}
-              stroke="var(--ink)" strokeWidth="1.3" strokeDasharray="5 4" opacity=".4" vectorEffect="non-scaling-stroke" />
+              stroke="var(--overall)" strokeWidth="1.2" strokeDasharray="5 4" opacity=".45" vectorEffect="non-scaling-stroke" />
           )}
+          {(() => {
+            const pVals = primary.values.map(Number);
+            const pathD = smoothD(pVals, X, Y);
+            const areaD = `${pathD} L ${X(n - 1).toFixed(1)},45 L ${X(0).toFixed(1)},45 Z`;
+            return <path d={areaD} fill={`url(#${gradId})`} />;
+          })()}
           {vis.map((s) => (
             <path key={s.key} d={smoothD(s.values.map(Number), X, Y)} fill="none" stroke={s.color}
-              strokeWidth={s.bold ? 2.6 : 1.7} opacity={s.bold ? 1 : 0.85}
+              strokeWidth={s.bold ? 2.8 : 1.9} opacity={s.bold ? 1 : 0.9}
               strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           ))}
-          {vis.map((s) => s.values.map((v, i) => (
-            <circle key={`${s.key}-${i}`} cx={X(i).toFixed(1)} cy={Y(Number(v)).toFixed(1)} r="1" fill={s.color} />
-          )))}
+          {vis.map((s) => (
+            <circle key={`${s.key}-last`} cx={X(n - 1).toFixed(1)} cy={Y(Number(s.values[n - 1])).toFixed(1)}
+              r="1.15" fill="#fff" stroke={s.color} strokeWidth="0.7" />
+          ))}
         </svg>
         <div className="hotspots">
           {months.map((m, i) => {
@@ -95,13 +110,13 @@ export default function TrendChart({ months, series, target, height = 215 }) {
             const clamp = i < 2 ? { left: 0, transform: 'none' }
               : i > n - 3 ? { left: 'auto', right: 0, transform: 'none' } : {};
             return (
-              <div className="hs" key={i} style={{ left: `${left}%`, width: `${width}%` }}>
+              <div className="hs" key={`${m}-${i}`} style={{ left: `${left}%`, width: `${width}%` }}>
                 <div className="tip" style={clamp}>
                   <b>{m}</b>
                   {vis.map((s, j) => (
                     <span key={s.key}>
                       {j > 0 && <br />}
-                      <i style={{ background: s.color }} />{s.label} <b style={{ display: 'inline' }}>{s.values[i]}</b>
+                      <i style={{ background: s.color, borderRadius: '50%' }} />{s.label} <b style={{ display: 'inline' }}>{s.values[i]}</b>
                     </span>
                   ))}
                 </div>
@@ -111,7 +126,7 @@ export default function TrendChart({ months, series, target, height = 215 }) {
         </div>
       </div>
       <div className="xlbls" style={{ marginLeft: 30 }}>
-        {months.map((m, i) => <span key={i}>{m}</span>)}
+        {months.map((m, i) => <span key={`${m}-${i}`}>{m}</span>)}
       </div>
       {legend}
     </div>
