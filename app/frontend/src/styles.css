@@ -434,3 +434,66 @@ tr.overdue td:first-child{box-shadow:inset 3px 0 0 var(--danger)}
 /* Search button */
 button.search{cursor:pointer;text-align:left}
 button.search:hover{border-color:#BCC7C1}
+
+/* ============ Motion Graphics & 3D Layer ============ */
+.tilt3d{position:relative;transform-style:preserve-3d;transition:transform .16s cubic-bezier(.22,.61,.36,1),box-shadow .18s ease;will-change:transform}
+.tilt-glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;transition:opacity .2s ease;z-index:2;mix-blend-mode:soft-light}
+
+/* Staggered entrance choreography */
+@keyframes ecoFadeUp{
+  from{opacity:0;transform:translate3d(0,14px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+.anim-in{animation:ecoFadeUp .52s cubic-bezier(.22,1,.36,1) both}
+.d1{animation-delay:.05s}
+.d2{animation-delay:.11s}
+.d3{animation-delay:.17s}
+.d4{animation-delay:.23s}
+
+/* Live pulsing status dot */
+@keyframes ecoPulse{
+  0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(21,128,61,.45)}
+  60%{transform:scale(1.12);box-shadow:0 0 0 6px rgba(21,128,61,0)}
+}
+.eyebrow .ld{animation:ecoPulse 2.2s ease-in-out infinite}
+
+/* Animated circular pillar ring sweep */
+.ring-progress{transition:stroke-dashoffset .95s cubic-bezier(.22,1,.36,1)}
+.mini-track i{transition:width .9s cubic-bezier(.22,1,.36,1)}
+.cap-fill{transition:height .85s cubic-bezier(.22,1,.36,1)}
+
+/* Subtle 3D capsule lift */
+.cap-col:hover .cap-track{box-shadow:0 10px 22px rgba(2,132,199,.16);transform:translateY(-2px)}
+.cap-track{transition:transform .2s ease,box-shadow .2s ease}
+
+/* CSS 3D Orbital ESG Sphere */
+.eco-orb-stage{perspective:720px;display:grid;place-items:center;flex:none}
+.eco-orb-3d{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:orbFloat 5.5s ease-in-out infinite}
+@keyframes orbFloat{
+  0%,100%{transform:rotateX(18deg) rotateY(0deg) translateY(0)}
+  50%{transform:rotateX(24deg) rotateY(180deg) translateY(-5px)}
+}
+.orb-ring{position:absolute;inset:6%;border-radius:50%;border:2px solid transparent;transform-style:preserve-3d}
+.orb-ring.r-overall{border-color:rgba(2,132,199,.82);box-shadow:0 0 14px rgba(2,132,199,.25);animation:spinA 9s linear infinite}
+.orb-ring.r-env{inset:14%;border-color:rgba(21,128,61,.82);box-shadow:0 0 14px rgba(21,128,61,.22);animation:spinB 11s linear infinite}
+.orb-ring.r-soc{inset:20%;border-color:rgba(217,84,77,.82);box-shadow:0 0 12px rgba(217,84,77,.2);animation:spinC 7.5s linear infinite}
+.orb-ring.r-gov{inset:26%;border-color:rgba(79,70,229,.8);box-shadow:0 0 12px rgba(79,70,229,.22);animation:spinD 13s linear infinite}
+@keyframes spinA{from{transform:rotateX(65deg) rotateZ(0)}to{transform:rotateX(65deg) rotateZ(360deg)}}
+@keyframes spinB{from{transform:rotateY(68deg) rotateZ(0)}to{transform:rotateY(68deg) rotateZ(-360deg)}}
+@keyframes spinC{from{transform:rotateX(-52deg) rotateY(32deg) rotateZ(0)}to{transform:rotateX(-52deg) rotateY(32deg) rotateZ(360deg)}}
+@keyframes spinD{from{transform:rotateX(28deg) rotateY(-64deg) rotateZ(0)}to{transform:rotateX(28deg) rotateY(-64deg) rotateZ(-360deg)}}
+.orb-core{position:absolute;left:50%;top:50%;width:24%;height:24%;border-radius:50%;transform:translate(-50%,-50%);
+  background:radial-gradient(circle at 32% 30%,#38BDF8 0%,#0284C7 45%,#15803D 100%);
+  box-shadow:0 0 18px rgba(2,132,199,.45),inset -3px -3px 8px rgba(15,23,22,.28)}
+
+/* Atmospheric Login 3D backdrop */
+.login-wrap{position:relative;overflow:hidden;background:radial-gradient(circle at 18% 22%,rgba(2,132,199,.10),transparent 42%),radial-gradient(circle at 82% 78%,rgba(21,128,61,.10),transparent 44%),radial-gradient(circle at 74% 18%,rgba(217,84,77,.07),transparent 36%),var(--bg)}
+.login-grid-bg{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(17,25,24,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(17,25,24,.03) 1px,transparent 1px);background-size:42px 42px;mask-image:radial-gradient(circle at center,#000 35%,transparent 80%)}
+.login-card{position:relative;z-index:2;backdrop-filter:blur(8px);animation:ecoFadeUp .55s cubic-bezier(.22,1,.36,1) both}
+.login-orb-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+
+/* Reduced motion guard */
+@media(prefers-reduced-motion:reduce){
+  .anim-in,.eco-orb-3d,.orb-ring,.eyebrow .ld,.login-card{animation:none !important}
+  .tilt3d,.ring-progress,.mini-track i,.cap-fill,.cap-track{transition:none !important}
+}

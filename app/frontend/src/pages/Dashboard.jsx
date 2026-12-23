@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
@@ -10,6 +10,7 @@ import { MeterRow } from '../components/Meter.jsx';
 import Toggle from '../components/Toggle.jsx';
 import TrendChart from '../components/charts/TrendChart.jsx';
 import Donut from '../components/charts/Donut.jsx';
+import { CountUp, EcoOrb3D, Tilt3D } from '../components/Motion3D.jsx';
 import { useToast } from '../components/Toast.jsx';
 
 const PILLAR_COLOR = { E: '#15803D', S: '#D9544D', G: '#4F46E5' };
@@ -52,7 +53,13 @@ function deltaFromTrend(arr) {
 }
 
 function OverallGauge({ score, target, prev }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
   const clamped = Math.max(0, Math.min(100, Number(score) || 0));
+  const animatedScore = mounted ? clamped : 0;
   const cx = 110;
   const cy = 108;
   const r = 80;
@@ -62,16 +69,15 @@ function OverallGauge({ score, target, prev }) {
   };
   const [sx, sy] = polar(180);
   const [ex, ey] = polar(0);
-  const ang = 180 - (clamped / 100) * 180;
-  const [px, py] = polar(ang);
+  const arcLen = Math.PI * r;
+  const dashOffset = arcLen * (1 - animatedScore / 100);
+  const needleRot = -90 + (animatedScore / 100) * 180;
   const tang = 180 - (Math.max(0, Math.min(100, Number(target) || 85)) / 100) * 180;
   const radT = (tang * Math.PI) / 180;
   const tx1 = cx + 69 * Math.cos(radT);
   const ty1 = cy - 69 * Math.sin(radT);
   const tx2 = cx + 91 * Math.cos(radT);
   const ty2 = cy - 91 * Math.sin(radT);
-  const nx = cx + 52 * Math.cos((ang * Math.PI) / 180);
-  const ny = cy - 52 * Math.sin((ang * Math.PI) / 180);
   const gap = Math.round(clamped - Number(target || 0));
 
   return (
@@ -85,14 +91,25 @@ function OverallGauge({ score, target, prev }) {
           </linearGradient>
         </defs>
         <path d={`M ${sx} ${sy} A ${r} ${r} 0 0 1 ${ex} ${ey}`} fill="none" stroke="#E9EFEA" strokeWidth="16" strokeLinecap="round" />
-        <path d={`M ${sx} ${sy} A ${r} ${r} 0 0 1 ${px.toFixed(1)} ${py.toFixed(1)}`} fill="none" stroke="url(#ecoGaugeGrad)" strokeWidth="16" strokeLinecap="round" />
+        <path
+          d={`M ${sx} ${sy} A ${r} ${r} 0 0 1 ${ex} ${ey}`}
+          fill="none"
+          stroke="url(#ecoGaugeGrad)"
+          strokeWidth="16"
+          strokeLinecap="round"
+          strokeDasharray={arcLen.toFixed(1)}
+          strokeDashoffset={dashOffset.toFixed(1)}
+          style={{ transition: 'stroke-dashoffset 1s cubic-bezier(.22,1,.36,1)' }}
+        />
         <line x1={tx1.toFixed(1)} y1={ty1.toFixed(1)} x2={tx2.toFixed(1)} y2={ty2.toFixed(1)} stroke="#0284C7" strokeWidth="2.2" strokeLinecap="round" />
-        <line x1={cx} y1={cy} x2={nx.toFixed(1)} y2={ny.toFixed(1)} stroke="#0F1716" strokeWidth="3.8" strokeLinecap="round" />
+        <g style={{ transform: `rotate(${needleRot.toFixed(1)}deg)`, transformOrigin: `${cx}px ${cy}px`, transition: 'transform 1s cubic-bezier(.22,1,.36,1)' }}>
+          <line x1={cx} y1={cy} x2={cx} y2={cy - 52} stroke="#0F1716" strokeWidth="3.8" strokeLinecap="round" />
+        </g>
         <circle cx={cx} cy={cy} r="5.5" fill="#0F1716" />
         <text x={tx2.toFixed(1)} y={(ty2 - 6).toFixed(1)} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0284C7">{target}</text>
       </svg>
       <div className="gauge-stat">
-        <div className="big">{Math.round(clamped)}</div>
+        <div className="big"><CountUp value={Math.round(clamped)} /></div>
         <div className="lbl">{gap >= 0 ? `+${gap} above` : `${gap} below`} {target} target</div>
       </div>
       <div className="gauge-foot">
@@ -106,26 +123,31 @@ function OverallGauge({ score, target, prev }) {
 }
 
 function PillarRing({ label, value, delta, note, color, track, onClick }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
   const r = 50;
   const c = 2 * Math.PI * r;
   const clamped = Math.max(0, Math.min(100, Number(value) || 0));
-  const offset = c * (1 - clamped / 100);
+  const offset = mounted ? c * (1 - clamped / 100) : c;
   return (
     <button type="button" className="ring-tile" onClick={onClick}>
       <div className="ring-svg-wrap">
         <svg width="120" height="120" viewBox="0 0 120 120" style={{ transform: 'rotate(-90deg)' }}>
           <circle cx="60" cy="60" r={r} fill="none" stroke={track} strokeWidth="10" />
-          <circle cx="60" cy="60" r={r} fill="none" stroke={color} strokeWidth="10"
+          <circle className="ring-progress" cx="60" cy="60" r={r} fill="none" stroke={color} strokeWidth="10"
             strokeLinecap="round" strokeDasharray={c.toFixed(1)} strokeDashoffset={offset.toFixed(1)} />
         </svg>
         <div className="ring-center">
-          <b>{Math.round(clamped)}</b>
+          <b><CountUp value={Math.round(clamped)} /></b>
           <span>out of 100</span>
         </div>
       </div>
       <div className="ring-title">{label}</div>
       <div className="ring-note">{note}</div>
-      <div className="mini-track"><i style={{ width: `${clamped}%`, background: color }} /></div>
+      <div className="mini-track"><i style={{ width: `${mounted ? clamped : 0}%`, background: color }} /></div>
       <div className="ring-delta">
         <span style={{ color: delta >= 0 ? color : 'var(--danger)', fontWeight: 700 }}>
           {delta >= 0 ? `↑ +${delta}` : `↓ ${delta}`} pts
@@ -221,14 +243,17 @@ function AdminDashboard({ data }) {
 
   return (
     <>
-      <div className="pagehead">
-        <div>
-          <div className="eyebrow"><span className="ld" />Live ESG posture · {trend.months[trend.months.length - 1]}</div>
-          <h1>Organization Dashboard</h1>
-          <p style={{ marginTop: 2 }}>
-            Overall ESG is <b>{Math.round(scores.overall)}</b> ({gap >= 0 ? `+${gap} above` : `${gap} below`} target {target})
-            {dipCount > 0 ? ` — ${dipCount} department pillar ${dipCount === 1 ? 'dip' : 'dips'} surfaced below.` : ' — every department pillar is on track.'}
-          </p>
+      <div className="pagehead anim-in">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <EcoOrb3D size={62} />
+          <div>
+            <div className="eyebrow"><span className="ld" />Live ESG posture · {trend.months[trend.months.length - 1]}</div>
+            <h1>Organization Dashboard</h1>
+            <p style={{ marginTop: 2 }}>
+              Overall ESG is <b>{Math.round(scores.overall)}</b> ({gap >= 0 ? `+${gap} above` : `${gap} below`} target {target})
+              {dipCount > 0 ? ` — ${dipCount} department pillar ${dipCount === 1 ? 'dip' : 'dips'} surfaced below.` : ' — every department pillar is on track.'}
+            </p>
+          </div>
         </div>
         <div className="act">
           <button type="button" className="btn out" onClick={() => navigate('/reports/summary')}>
@@ -244,8 +269,8 @@ function AdminDashboard({ data }) {
       </div>
 
       {/* Row 1: Semi-circular Overall ESG Gauge + 3 Pillar Progress Rings */}
-      <section className="top-esg-grid">
-        <div className="dash-card">
+      <section className="top-esg-grid anim-in d1">
+        <Tilt3D className="dash-card" maxTilt={4}>
           <div className="dash-card-top">
             <div>
               <div className="dash-card-title">Overall ESG</div>
@@ -256,9 +281,9 @@ function AdminDashboard({ data }) {
             </span>
           </div>
           <OverallGauge score={scores.overall} target={target} prev={prevOverall} />
-        </div>
+        </Tilt3D>
 
-        <div className="dash-card">
+        <Tilt3D className="dash-card" maxTilt={3}>
           <div className="dash-card-top">
             <div>
               <div className="dash-card-title">Pillar Statistics</div>
@@ -286,7 +311,7 @@ function AdminDashboard({ data }) {
               );
             })}
           </div>
-        </div>
+        </Tilt3D>
       </section>
 
       {/* Needs attention now strip (3 clicks -> 1 click) */}
@@ -307,8 +332,8 @@ function AdminDashboard({ data }) {
       )}
 
       {/* Row 2: Smooth Area Spline Chart + Department Capsules/Matrix Toggle */}
-      <section className="mid-esg-grid">
-        <div className="dash-card">
+      <section className="mid-esg-grid anim-in d2">
+        <Tilt3D className="dash-card" maxTilt={2.5}>
           <div className="dash-card-top">
             <div>
               <div className="dash-card-title">
@@ -337,9 +362,9 @@ function AdminDashboard({ data }) {
               { key: 'G', label: 'Governance', color: PILLAR_COLOR.G, values: trend.G.slice(start) },
             ]}
           />
-        </div>
+        </Tilt3D>
 
-        <div className="dash-card">
+        <Tilt3D className="dash-card" maxTilt={3}>
           <div className="dash-card-top">
             <div>
               <div className="dash-card-title">Department Scores</div>
@@ -396,12 +421,12 @@ function AdminDashboard({ data }) {
               </tbody>
             </table>
           )}
-        </div>
+        </Tilt3D>
       </section>
 
       {/* Row 3: Weighted Score Mix Ring + Monoline Activity Feed */}
-      <section className="mid-esg-grid">
-        <div className="dash-card">
+      <section className="mid-esg-grid anim-in d3">
+        <Tilt3D className="dash-card" maxTilt={3}>
           <div className="dash-card-top">
             <div>
               <div className="dash-card-title">Weighted Score Mix</div>
@@ -438,7 +463,7 @@ function AdminDashboard({ data }) {
               ))}
             </div>
           </div>
-        </div>
+        </Tilt3D>
 
         <div className="dash-card">
           <div className="dash-card-top">
