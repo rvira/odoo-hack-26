@@ -14,9 +14,10 @@ export function smoothD(vals, X, Y) {
 }
 
 /**
- * Multi-series smoothed Bezier spline chart with animated stroke draw-in,
- * pulsing latest-point beacon, soft area fill, coordinated highlightKey support,
- * toggleable legend chips, target line, and hover tooltips.
+ * Multi-series smoothed Bezier spline chart with reliable left-to-right
+ * clip-path reveal (no non-scaling-stroke + pathLength dash bugs),
+ * crisp HTML circular pulsing beacon on the latest point, soft area fill,
+ * coordinated highlightKey support, toggleable legend chips, and hover tooltips.
  */
 export default function TrendChart({ months, series, target, height = 225, highlightKey = null }) {
   const [hidden, setHidden] = useState({});
@@ -69,65 +70,76 @@ export default function TrendChart({ months, series, target, height = 225, highl
 
   return (
     <div>
-      <div className="tchart">
+      <div className="tchart" style={{ height }}>
         <div className="ylbls">
           {ticks.map((v) => <span key={v} style={{ top: `${(Y(v) / 48 * 100).toFixed(1)}%` }}>{v}</span>)}
         </div>
-        <svg key={animKey} className="chart" viewBox="0 0 100 48" preserveAspectRatio="none" role="img"
-          aria-label="ESG score trend" style={{ height }}>
-          <defs>
-            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={primary.color} stopOpacity="0.18" />
-              <stop offset="100%" stopColor={primary.color} stopOpacity="0.0" />
-            </linearGradient>
-          </defs>
-          {ticks.map((v) => (
-            <line key={v} x1="0" y1={Y(v).toFixed(1)} x2="100" y2={Y(v).toFixed(1)}
-              stroke="var(--line2)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-          ))}
-          {showTarget && target != null && (
-            <line x1="0" y1={Y(target).toFixed(1)} x2="100" y2={Y(target).toFixed(1)}
-              stroke="var(--overall)" strokeWidth="1.2" strokeDasharray="5 4" opacity=".45" vectorEffect="non-scaling-stroke" />
-          )}
-          {(() => {
-            const pVals = primary.values.map(Number);
-            const pathD = smoothD(pVals, X, Y);
-            const areaD = `${pathD} L ${X(n - 1).toFixed(1)},45 L ${X(0).toFixed(1)},45 Z`;
-            return <path className="trend-area-fade" d={areaD} fill={`url(#${gradId})`} />;
-          })()}
+        <div key={animKey} className="trend-wipe" style={{ width: '100%', height: '100%' }}>
+          <svg className="chart" viewBox="0 0 100 48" preserveAspectRatio="none" role="img"
+            aria-label="ESG score trend" style={{ height: '100%', width: '100%' }}>
+            <defs>
+              <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={primary.color} stopOpacity="0.18" />
+                <stop offset="100%" stopColor={primary.color} stopOpacity="0.0" />
+              </linearGradient>
+            </defs>
+            {ticks.map((v) => (
+              <line key={v} x1="0" y1={Y(v).toFixed(1)} x2="100" y2={Y(v).toFixed(1)}
+                stroke="var(--line2)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+            ))}
+            {showTarget && target != null && (
+              <line x1="0" y1={Y(target).toFixed(1)} x2="100" y2={Y(target).toFixed(1)}
+                stroke="var(--overall)" strokeWidth="1.2" strokeDasharray="5 4" opacity=".45" vectorEffect="non-scaling-stroke" />
+            )}
+            {(() => {
+              const pVals = primary.values.map(Number);
+              const pathD = smoothD(pVals, X, Y);
+              const areaD = `${pathD} L ${X(n - 1).toFixed(1)},45 L ${X(0).toFixed(1)},45 Z`;
+              return <path d={areaD} fill={`url(#${gradId})`} />;
+            })()}
+            {vis.map((s) => {
+              const isDim = highlightKey && highlightKey !== s.key;
+              const isFocus = highlightKey === s.key;
+              return (
+                <path
+                  key={s.key}
+                  d={smoothD(s.values.map(Number), X, Y)}
+                  fill="none"
+                  stroke={s.color}
+                  strokeWidth={isFocus ? 3.2 : s.bold ? 2.7 : 2}
+                  opacity={isDim ? 0.18 : 1}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  vectorEffect="non-scaling-stroke"
+                  style={{ transition: 'opacity .2s ease, stroke-width .2s ease' }}
+                />
+              );
+            })}
+          </svg>
+        </div>
+
+        {/* Crisp HTML circular end dots (never distorted by preserveAspectRatio="none") */}
+        <div className="trend-dots" aria-hidden="true">
           {vis.map((s) => {
             const isDim = highlightKey && highlightKey !== s.key;
-            const isFocus = highlightKey === s.key;
+            const isPrimary = s.key === primary.key;
+            const leftPct = X(n - 1);
+            const topPct = (Y(Number(s.values[n - 1])) / 48) * 100;
             return (
-              <path
-                key={s.key}
-                className="trend-line-draw"
-                pathLength="1"
-                d={smoothD(s.values.map(Number), X, Y)}
-                fill="none"
-                stroke={s.color}
-                strokeWidth={isFocus ? 3.2 : s.bold ? 2.7 : 1.9}
-                opacity={isDim ? 0.18 : 1}
-                strokeLinecap="round"
-                vectorEffect="non-scaling-stroke"
-                style={{ transition: 'opacity .2s ease, stroke-width .2s ease' }}
+              <span
+                key={`${s.key}-dot`}
+                className={`trend-end-dot${isPrimary ? ' is-primary' : ''}`}
+                style={{
+                  left: `${leftPct.toFixed(2)}%`,
+                  top: `${topPct.toFixed(2)}%`,
+                  '--dcol': s.color,
+                  opacity: isDim ? 0.18 : 1,
+                }}
               />
             );
           })}
-          {vis.map((s) => {
-            const isDim = highlightKey && highlightKey !== s.key;
-            const cx = X(n - 1).toFixed(1);
-            const cy = Y(Number(s.values[n - 1])).toFixed(1);
-            return (
-              <g key={`${s.key}-last`} style={{ opacity: isDim ? 0.18 : 1, transition: 'opacity .2s ease' }}>
-                {s.key === primary.key && (
-                  <circle className="node-beacon" cx={cx} cy={cy} r="2.2" fill={s.color} opacity="0.35" />
-                )}
-                <circle cx={cx} cy={cy} r="1.2" fill="#fff" stroke={s.color} strokeWidth="0.7" />
-              </g>
-            );
-          })}
-        </svg>
+        </div>
+
         <div className="hotspots">
           {months.map((m, i) => {
             const left = Math.max(0, X(i) - hsW / 2);

@@ -521,22 +521,19 @@ tr.overdue td:first-child{animation:overdueBeat 2.4s ease-in-out infinite}
 .badge-card:not(.locked)::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-120%);transition:transform .65s ease}
 .badge-card:not(.locked):hover::after{transform:translateX(120%)}
 
-/* TrendChart animated stroke draw-in & pulsing latest beacon */
-@keyframes lineDraw{
-  from{stroke-dashoffset:1}
-  to{stroke-dashoffset:0}
+/* TrendChart reliable clip-path left-to-right reveal & crisp HTML circular end dots */
+@keyframes trendWipe{
+  from{clip-path:inset(0 100% 0 0)}
+  to{clip-path:inset(0 0% 0 0)}
 }
-.trend-line-draw{stroke-dasharray:1;stroke-dashoffset:1;animation:lineDraw 1.05s cubic-bezier(.22,1,.36,1) forwards}
-@keyframes areaFade{
-  from{opacity:0}
-  to{opacity:1}
-}
-.trend-area-fade{animation:areaFade .85s ease .2s both}
+.trend-wipe{animation:trendWipe .95s cubic-bezier(.22,1,.36,1) both}
+.trend-dots{position:absolute;inset:0;pointer-events:none}
+.trend-end-dot{position:absolute;width:9px;height:9px;border-radius:50%;background:#fff;border:2.5px solid var(--dcol);transform:translate(-50%,-50%);transition:opacity .2s ease}
+.trend-end-dot.is-primary::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--dcol);opacity:0;animation:beaconPing 2.2s ease-in-out infinite}
 @keyframes beaconPing{
-  0%,100%{transform:scale(1);opacity:.38}
-  50%{transform:scale(1.9);opacity:0}
+  0%{transform:scale(.6);opacity:.55}
+  75%,100%{transform:scale(1.6);opacity:0}
 }
-.node-beacon{transform-box:fill-box;transform-origin:center;animation:beaconPing 2.2s ease-in-out infinite}
 
 /* Animated Scoring Spine Flow strip */
 .spine-card{background:var(--card);border:1px solid rgba(231,236,233,.92);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:16px 20px;display:flex;flex-direction:column;gap:12px}
@@ -626,9 +623,8 @@ tr.overdue td:first-child{animation:overdueBeat 2.4s ease-in-out infinite}
 /* Reduced motion guard */
 @media(prefers-reduced-motion:reduce){
   .route-enter,.view-morph,.anim-in,.eco-orb-3d,.orb-ring,.eyebrow .ld,.login-card,
-  .trend-line-draw,.trend-area-fade,.node-beacon,.spine-pulse,.check-path,
+  .trend-wipe,.trend-end-dot.is-primary::after,.spine-pulse,.check-path,
   .aurora-blob,.att-item.dgr,tr.overdue td:first-child,tbody tr,.pod,.modal,.cmd-box{animation:none !important}
-  .trend-line-draw{stroke-dashoffset:0 !important}
   .check-path{stroke-dashoffset:0 !important}
   .ring-progress,.mini-track i,.cap-fill,.cap-track,.meter i,.tab-glider,.sw,.sw::after{transition:none !important}
 }
