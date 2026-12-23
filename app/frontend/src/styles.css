@@ -435,9 +435,133 @@ tr.overdue td:first-child{box-shadow:inset 3px 0 0 var(--danger)}
 button.search{cursor:pointer;text-align:left}
 button.search:hover{border-color:#BCC7C1}
 
-/* ============ Motion Graphics & 3D Layer ============ */
-.tilt3d{position:relative;transform-style:preserve-3d;transition:transform .16s cubic-bezier(.22,.61,.36,1),box-shadow .18s ease;will-change:transform}
-.tilt-glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;transition:opacity .2s ease;z-index:2;mix-blend-mode:soft-light}
+/* ============ App-Wide Motion Graphics & Unified Polish ============ */
+
+/* 1. Smooth route & tab transitions across EVERY module */
+@keyframes routeEnter{
+  from{opacity:0;transform:translate3d(0,10px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+.route-enter{display:flex;flex-direction:column;gap:18px;animation:routeEnter .34s cubic-bezier(.22,1,.36,1) both}
+.view-morph{animation:routeEnter .26s cubic-bezier(.22,1,.36,1) both}
+
+/* Unified airy cards across Environmental, Social, Governance, Gamification, Reports, Settings */
+.card{border:1px solid rgba(231,236,233,.92);box-shadow:var(--shadow);padding:20px 22px;transition:box-shadow .18s ease,border-color .18s ease}
+.card:hover{box-shadow:0 8px 24px rgba(17,25,24,.06)}
+.card h2{font-size:15px;font-weight:650;letter-spacing:-.015em}
+
+/* Staggered table rows + crisp hover across all modules */
+@keyframes rowFade{
+  from{opacity:0;transform:translate3d(0,4px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+tbody tr{transition:background .14s ease;animation:rowFade .28s ease both}
+tbody tr:nth-child(2){animation-delay:.02s}
+tbody tr:nth-child(3){animation-delay:.04s}
+tbody tr:nth-child(4){animation-delay:.06s}
+tbody tr:nth-child(5){animation-delay:.08s}
+tbody tr:nth-child(6){animation-delay:.10s}
+tbody tr:nth-child(7){animation-delay:.12s}
+
+/* Targeted overdue pulse (Governance & Attention strip only — calm elsewhere) */
+@keyframes overdueBeat{
+  0%,100%{box-shadow:inset 3px 0 0 var(--danger)}
+  50%{box-shadow:inset 4px 0 0 #EF4444, inset 12px 0 18px -14px rgba(220,53,69,.32)}
+}
+tr.overdue td:first-child{animation:overdueBeat 2.4s ease-in-out infinite}
+@keyframes attBeat{
+  0%,100%{border-color:var(--danger-line)}
+  50%{border-color:rgba(192,48,37,.58)}
+}
+.att-item.dgr{animation:attBeat 2.4s ease-in-out infinite}
+
+/* 2. Gliding active pill on module .tabs bars */
+.tabs-glide{position:relative;gap:2px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.tabs-glide a{position:relative;z-index:2;padding:7px 14px;border-radius:8px;font-size:13px;font-weight:500;color:var(--muted);transition:color .2s ease}
+.tabs-glide a[aria-current]{background:transparent;color:var(--tab-ink,var(--overall));font-weight:600}
+.tab-glider{position:absolute;top:4px;bottom:4px;left:0;border-radius:8px;background:var(--tab-bg,var(--overall-soft));z-index:1;transition:transform .28s cubic-bezier(.22,1,.36,1),width .28s cubic-bezier(.22,1,.36,1);pointer-events:none}
+
+/* Springy sidebar active state */
+.nav a{transition:background .16s ease,color .16s ease,transform .16s ease}
+.nav a:hover{transform:translateX(2px)}
+.nav a[aria-current]{box-shadow:inset 3px 0 0 var(--side-accent)}
+
+/* Springy animated modals & command palette */
+@keyframes modalPop{
+  from{opacity:0;transform:translate3d(0,12px,0) scale(.97)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+.modal,.cmd-box{animation:modalPop .24s cubic-bezier(.22,1,.36,1) both}
+.modal-bg,.cmd-bg{animation:routeEnter .18s ease both}
+
+/* Animated checkmark toast */
+.toast{display:flex;align-items:center;gap:9px;padding:11px 16px;border-radius:12px}
+.toast-check{width:19px;height:19px;flex:none}
+@keyframes checkDraw{
+  from{stroke-dashoffset:1}
+  to{stroke-dashoffset:0}
+}
+.check-path{stroke-dasharray:1;stroke-dashoffset:1;animation:checkDraw .38s cubic-bezier(.22,1,.36,1) .08s forwards}
+
+/* Animated progress bars everywhere (Goals, Challenges, Social, Reports) */
+.meter i{transition:width .85s cubic-bezier(.22,1,.36,1)}
+.sw,.sw::after{transition:background .22s ease,transform .24s cubic-bezier(.34,1.4,.5,1)}
+
+/* Gamification: Kanban lift, Leaderboard podium rise, Earned badge metallic sheen */
+.kcard{border-radius:12px;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.kcard.clickable:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(17,25,24,.10);border-color:#CBD5D0}
+.kcol{border-radius:14px;background:var(--card-sub)}
+.pod{border-radius:14px;animation:routeEnter .42s cubic-bezier(.22,1,.36,1) both;transition:transform .18s ease,box-shadow .18s ease}
+.pod.r1{animation-delay:.08s;border-color:var(--game-line);box-shadow:0 6px 20px rgba(217,119,6,.10)}
+.pod.r2{animation-delay:.02s}
+.pod.r3{animation-delay:.14s}
+.pod:hover{transform:translateY(-3px);box-shadow:var(--shadow-pop)}
+.badge-card{position:relative;overflow:hidden;border-radius:14px;transition:transform .16s ease,box-shadow .16s ease}
+.badge-card:not(.locked):hover{transform:translateY(-2px);box-shadow:var(--shadow-pop)}
+.badge-card:not(.locked)::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-120%);transition:transform .65s ease}
+.badge-card:not(.locked):hover::after{transform:translateX(120%)}
+
+/* TrendChart animated stroke draw-in & pulsing latest beacon */
+@keyframes lineDraw{
+  from{stroke-dashoffset:1}
+  to{stroke-dashoffset:0}
+}
+.trend-line-draw{stroke-dasharray:1;stroke-dashoffset:1;animation:lineDraw 1.05s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes areaFade{
+  from{opacity:0}
+  to{opacity:1}
+}
+.trend-area-fade{animation:areaFade .85s ease .2s both}
+@keyframes beaconPing{
+  0%,100%{transform:scale(1);opacity:.38}
+  50%{transform:scale(1.9);opacity:0}
+}
+.node-beacon{transform-box:fill-box;transform-origin:center;animation:beaconPing 2.2s ease-in-out infinite}
+
+/* Animated Scoring Spine Flow strip */
+.spine-card{background:var(--card);border:1px solid rgba(231,236,233,.92);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:16px 20px;display:flex;flex-direction:column;gap:12px}
+.spine-meta{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.spine-eyebrow{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--overall)}
+.spine-sub{font-size:11.5px;color:var(--muted)}
+.spine-flow{display:grid;grid-template-columns:1.1fr minmax(48px,1fr) 1.05fr minmax(48px,1fr) auto;align-items:center;gap:6px}
+@media(max-width:860px){.spine-flow{grid-template-columns:1fr}.spine-wires{display:none}}
+.spine-col{display:flex;flex-direction:column;gap:6px}
+.spine-node{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card-sub);font-size:11.5px;color:var(--body);transition:border-color .16s,transform .16s,opacity .16s}
+.spine-node.src{font-weight:500;justify-content:center;color:var(--muted)}
+.spine-node.pillar{cursor:pointer;justify-content:space-between;background:var(--card)}
+.spine-node.pillar i{width:7px;height:7px;border-radius:50%;flex:none}
+.spine-node.pillar b{color:var(--ink);font-variant-numeric:tabular-nums;margin-left:auto}
+.spine-node.pillar small{font-size:10.5px;color:var(--faint)}
+.spine-node.pillar:hover,.spine-node.pillar.active{border-color:var(--pcol);transform:translateX(2px)}
+.spine-wires{width:100%;height:96px;display:block}
+@keyframes spineDash{
+  from{stroke-dashoffset:100}
+  to{stroke-dashoffset:0}
+}
+.spine-pulse{stroke-dasharray:18 82;animation:spineDash 2.6s linear infinite}
+.spine-total{padding:14px 18px;border-radius:14px;background:linear-gradient(135deg,#0284C7 0%,#0369A1 100%);color:#fff;text-align:center;min-width:112px;box-shadow:0 8px 20px rgba(2,132,199,.25)}
+.spine-total small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;opacity:.85}
+.spine-total b{display:block;font-size:28px;font-weight:700;line-height:1.1;margin-top:2px;color:#fff}
 
 /* Staggered entrance choreography */
 @keyframes ecoFadeUp{
@@ -458,20 +582,20 @@ button.search:hover{border-color:#BCC7C1}
 .eyebrow .ld{animation:ecoPulse 2.2s ease-in-out infinite}
 
 /* Animated circular pillar ring sweep */
+.ring-tile{transition:background .14s ease,transform .16s ease,opacity .2s ease}
+.ring-tile.ring-active{background:var(--card-sub);transform:translateY(-2px)}
 .ring-progress{transition:stroke-dashoffset .95s cubic-bezier(.22,1,.36,1)}
 .mini-track i{transition:width .9s cubic-bezier(.22,1,.36,1)}
 .cap-fill{transition:height .85s cubic-bezier(.22,1,.36,1)}
-
-/* Subtle 3D capsule lift */
 .cap-col:hover .cap-track{box-shadow:0 10px 22px rgba(2,132,199,.16);transform:translateY(-2px)}
 .cap-track{transition:transform .2s ease,box-shadow .2s ease}
 
-/* CSS 3D Orbital ESG Sphere */
+/* CSS 3D Orbital ESG Sphere (kept refined & lightweight) */
 .eco-orb-stage{perspective:720px;display:grid;place-items:center;flex:none}
 .eco-orb-3d{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:orbFloat 5.5s ease-in-out infinite}
 @keyframes orbFloat{
   0%,100%{transform:rotateX(18deg) rotateY(0deg) translateY(0)}
-  50%{transform:rotateX(24deg) rotateY(180deg) translateY(-5px)}
+  50%{transform:rotateX(24deg) rotateY(180deg) translateY(-4px)}
 }
 .orb-ring{position:absolute;inset:6%;border-radius:50%;border:2px solid transparent;transform-style:preserve-3d}
 .orb-ring.r-overall{border-color:rgba(2,132,199,.82);box-shadow:0 0 14px rgba(2,132,199,.25);animation:spinA 9s linear infinite}
@@ -486,14 +610,25 @@ button.search:hover{border-color:#BCC7C1}
   background:radial-gradient(circle at 32% 30%,#38BDF8 0%,#0284C7 45%,#15803D 100%);
   box-shadow:0 0 18px rgba(2,132,199,.45),inset -3px -3px 8px rgba(15,23,22,.28)}
 
-/* Atmospheric Login 3D backdrop */
-.login-wrap{position:relative;overflow:hidden;background:radial-gradient(circle at 18% 22%,rgba(2,132,199,.10),transparent 42%),radial-gradient(circle at 82% 78%,rgba(21,128,61,.10),transparent 44%),radial-gradient(circle at 74% 18%,rgba(217,84,77,.07),transparent 36%),var(--bg)}
-.login-grid-bg{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(17,25,24,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(17,25,24,.03) 1px,transparent 1px);background-size:42px 42px;mask-image:radial-gradient(circle at center,#000 35%,transparent 80%)}
-.login-card{position:relative;z-index:2;backdrop-filter:blur(8px);animation:ecoFadeUp .55s cubic-bezier(.22,1,.36,1) both}
+/* Drifting Ambient Aurora Mesh on Login screen */
+.login-wrap{position:relative;overflow:hidden;background:var(--bg)}
+.aurora-mesh{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.aurora-blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.26;will-change:transform}
+.aurora-blob.a1{width:460px;height:460px;top:-120px;left:-90px;background:#0284C7;animation:auroraDriftA 18s ease-in-out infinite}
+.aurora-blob.a2{width:420px;height:420px;bottom:-120px;right:-80px;background:#15803D;animation:auroraDriftB 22s ease-in-out infinite}
+.aurora-blob.a3{width:340px;height:340px;top:24%;right:14%;background:#D9544D;opacity:.16;animation:auroraDriftC 20s ease-in-out infinite}
+@keyframes auroraDriftA{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(60px,45px) scale(1.12)}}
+@keyframes auroraDriftB{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-55px,-40px) scale(1.08)}}
+@keyframes auroraDriftC{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-40px,50px) scale(1.15)}}
+.login-card{position:relative;z-index:2;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);animation:ecoFadeUp .55s cubic-bezier(.22,1,.36,1) both}
 .login-orb-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
 
 /* Reduced motion guard */
 @media(prefers-reduced-motion:reduce){
-  .anim-in,.eco-orb-3d,.orb-ring,.eyebrow .ld,.login-card{animation:none !important}
-  .tilt3d,.ring-progress,.mini-track i,.cap-fill,.cap-track{transition:none !important}
+  .route-enter,.view-morph,.anim-in,.eco-orb-3d,.orb-ring,.eyebrow .ld,.login-card,
+  .trend-line-draw,.trend-area-fade,.node-beacon,.spine-pulse,.check-path,
+  .aurora-blob,.att-item.dgr,tr.overdue td:first-child,tbody tr,.pod,.modal,.cmd-box{animation:none !important}
+  .trend-line-draw{stroke-dashoffset:0 !important}
+  .check-path{stroke-dashoffset:0 !important}
+  .ring-progress,.mini-track i,.cap-fill,.cap-track,.meter i,.tab-glider,.sw,.sw::after{transition:none !important}
 }

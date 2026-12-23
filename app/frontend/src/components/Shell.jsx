@@ -20,7 +20,9 @@ export default function Shell() {
         <div className="main">
           <Topbar onMenu={() => setSideOpen(true)} />
           <main className="content">
-            <Outlet />
+            <div key={pathname} className="route-enter">
+              <Outlet />
+            </div>
           </main>
         </div>
       </div>

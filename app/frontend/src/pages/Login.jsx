@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
-import { EcoOrb3D, Tilt3D } from '../components/Motion3D.jsx';
+import { EcoOrb3D } from '../components/Motion3D.jsx';
 
 const ROLES = [
   {
@@ -47,14 +47,18 @@ export default function Login() {
 
   return (
     <div className="login-wrap">
-      <div className="login-grid-bg" aria-hidden="true" />
-      <Tilt3D className="login-card" maxTilt={4}>
+      <div className="aurora-mesh" aria-hidden="true">
+        <span className="aurora-blob a1" />
+        <span className="aurora-blob a2" />
+        <span className="aurora-blob a3" />
+      </div>
+      <div className="login-card">
         <div className="login-orb-row">
           <div className="brandrow" style={{ marginBottom: 0 }}>
             <span className="logo">E</span>
             <span><b>EcoSphere</b><small>ESG Platform</small></span>
           </div>
-          <EcoOrb3D size={64} />
+          <EcoOrb3D size={60} />
         </div>
         <h1>Log in as</h1>
         <p className="sub">Choose a role to explore the live demo workspace.</p>
@@ -84,7 +88,7 @@ export default function Login() {
         <p className="demo-hint">
           Public demo mode: pick any role above to view live data without entering a password.
         </p>
-      </Tilt3D>
+      </div>
     </div>
   );
 }

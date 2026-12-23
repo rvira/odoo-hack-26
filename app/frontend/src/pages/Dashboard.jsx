@@ -10,7 +10,7 @@ import { MeterRow } from '../components/Meter.jsx';
 import Toggle from '../components/Toggle.jsx';
 import TrendChart from '../components/charts/TrendChart.jsx';
 import Donut from '../components/charts/Donut.jsx';
-import { CountUp, EcoOrb3D, Tilt3D } from '../components/Motion3D.jsx';
+import { CountUp, EcoOrb3D, ScoringSpineFlow } from '../components/Motion3D.jsx';
 import { useToast } from '../components/Toast.jsx';
 
 const PILLAR_COLOR = { E: '#15803D', S: '#D9544D', G: '#4F46E5' };
@@ -122,7 +122,7 @@ function OverallGauge({ score, target, prev }) {
   );
 }
 
-function PillarRing({ label, value, delta, note, color, track, onClick }) {
+function PillarRing({ label, value, delta, note, color, track, active, dimmed, onHover, onClick }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     const id = requestAnimationFrame(() => setMounted(true));
@@ -133,7 +133,13 @@ function PillarRing({ label, value, delta, note, color, track, onClick }) {
   const clamped = Math.max(0, Math.min(100, Number(value) || 0));
   const offset = mounted ? c * (1 - clamped / 100) : c;
   return (
-    <button type="button" className="ring-tile" onClick={onClick}>
+    <button
+      type="button"
+      className={`ring-tile${active ? ' ring-active' : ''}`}
+      style={{ opacity: dimmed ? 0.42 : 1 }}
+      onMouseEnter={() => onHover && onHover()}
+      onClick={onClick}
+    >
       <div className="ring-svg-wrap">
         <svg width="120" height="120" viewBox="0 0 120 120" style={{ transform: 'rotate(-90deg)' }}>
           <circle cx="60" cy="60" r={r} fill="none" stroke={track} strokeWidth="10" />
@@ -270,7 +276,7 @@ function AdminDashboard({ data }) {
 
       {/* Row 1: Semi-circular Overall ESG Gauge + 3 Pillar Progress Rings */}
       <section className="top-esg-grid anim-in d1">
-        <Tilt3D className="dash-card" maxTilt={4}>
+        <div className="dash-card">
           <div className="dash-card-top">
             <div>
               <div className="dash-card-title">Overall ESG</div>
@@ -281,13 +287,13 @@ function AdminDashboard({ data }) {
             </span>
           </div>
           <OverallGauge score={scores.overall} target={target} prev={prevOverall} />
-        </Tilt3D>
+        </div>
 
-        <Tilt3D className="dash-card" maxTilt={3}>
+        <div className="dash-card" onMouseLeave={() => setActiveMix(null)}>
           <div className="dash-card-top">
             <div>
               <div className="dash-card-title">Pillar Statistics</div>
-              <div className="dash-card-sub">Click any ring to jump straight into its module</div>
+              <div className="dash-card-sub">Hover to cross highlight charts · click to open module</div>
             </div>
             {dipCount > 0 && <span className="count-pill">{dipCount} {dipCount === 1 ? 'dip' : 'dips'}</span>}
           </div>
@@ -306,13 +312,24 @@ function AdminDashboard({ data }) {
                   note={note}
                   color={PILLAR_COLOR[k]}
                   track={PILLAR_TRACK[k]}
+                  active={activeMix === k}
+                  dimmed={activeMix && activeMix !== k}
+                  onHover={() => setActiveMix(k)}
                   onClick={() => navigate(PILLAR_ROUTE[k])}
                 />
               );
             })}
           </div>
-        </Tilt3D>
+        </div>
       </section>
+
+      {/* Live Animated Scoring Spine Flow */}
+      <ScoringSpineFlow
+        scores={scores}
+        weights={weights}
+        focusPillar={activeMix}
+        onFocus={setActiveMix}
+      />
 
       {/* Needs attention now strip (3 clicks -> 1 click) */}
       {attentionItems.length > 0 && (
@@ -333,7 +350,7 @@ function AdminDashboard({ data }) {
 
       {/* Row 2: Smooth Area Spline Chart + Department Capsules/Matrix Toggle */}
       <section className="mid-esg-grid anim-in d2">
-        <Tilt3D className="dash-card" maxTilt={2.5}>
+        <div className="dash-card">
           <div className="dash-card-top">
             <div>
               <div className="dash-card-title">
@@ -355,6 +372,7 @@ function AdminDashboard({ data }) {
           <TrendChart
             months={slicedMonths}
             target={target}
+            highlightKey={activeMix}
             series={[
               { key: 'overall', label: 'Overall ESG', color: OVERALL_COLOR, values: trend.overall.slice(start), bold: true },
               { key: 'E', label: 'Environmental', color: PILLAR_COLOR.E, values: trend.E.slice(start) },
@@ -362,9 +380,9 @@ function AdminDashboard({ data }) {
               { key: 'G', label: 'Governance', color: PILLAR_COLOR.G, values: trend.G.slice(start) },
             ]}
           />
-        </Tilt3D>
+        </div>
 
-        <Tilt3D className="dash-card" maxTilt={3}>
+        <div className="dash-card">
           <div className="dash-card-top">
             <div>
               <div className="dash-card-title">Department Scores</div>
@@ -380,6 +398,7 @@ function AdminDashboard({ data }) {
             </div>
           </div>
 
+          <div key={deptMode} className="view-morph">
           {deptMode === 'capsules' ? (
             <div className="capsule-chart">
               {sortedDepts.map((d) => {
@@ -421,12 +440,13 @@ function AdminDashboard({ data }) {
               </tbody>
             </table>
           )}
-        </Tilt3D>
+          </div>
+        </div>
       </section>
 
       {/* Row 3: Weighted Score Mix Ring + Monoline Activity Feed */}
       <section className="mid-esg-grid anim-in d3">
-        <Tilt3D className="dash-card" maxTilt={3}>
+        <div className="dash-card">
           <div className="dash-card-top">
             <div>
               <div className="dash-card-title">Weighted Score Mix</div>
@@ -463,7 +483,7 @@ function AdminDashboard({ data }) {
               ))}
             </div>
           </div>
-        </Tilt3D>
+        </div>
 
         <div className="dash-card">
           <div className="dash-card-top">
